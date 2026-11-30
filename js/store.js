@@ -1,7 +1,7 @@
 // 데이터 저장소: 모든 데이터는 브라우저 localStorage에 저장됩니다 (백엔드 없음).
 (function () {
-  const KEY = 'bapyak-db-v7';
-  const DB_VERSION = 7;
+  const KEY = 'bapyak-db-v8';
+  const DB_VERSION = 8;
   const DAY_MS = 864e5;
 
   const DAYS = ['월', '화', '수', '목', '금'];
@@ -159,9 +159,23 @@
         message: '문화인류학 교양을 듣고 관심이 생겼어요.',
         status: 'pending', chosen: null, createdAt: now - 2 * DAY_MS, respondedAt: null,
       },
+      {
+        id: 'r_seed4', fromId: 'u_j1', toId: 'u_s1',
+        options: [{ date: plusDays(2), slot: 'h13' }, { date: plusDays(4), slot: 'h12' }],
+        message: '선배님 안녕하세요! 같은 지능형시스템공학과 25학번 새내기입니다. 전공 공부랑 동아리 이야기 듣고 싶어요!',
+        status: 'pending', chosen: null, createdAt: now - 6 * 36e5, respondedAt: null,
+      },
+      {
+        id: 'r_seed5', fromId: 'u_s26', toId: 'u_s1',
+        options: [{ date: plusDays(3), slot: 'h12' }, { date: plusDays(5), slot: 'h17' }],
+        message: '민준 선배님 안녕하세요! 23학번 정예빈입니다. 진로랑 인턴 준비 관련해서 밥 한 끼 하면서 여쭤보고 싶어요 :)',
+        status: 'pending', chosen: null, createdAt: now - 2 * 36e5, respondedAt: null,
+      },
     ];
     const notifications = [
       { id: 'n_seed1', userId: 'u_s1', text: '한예린님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - DAY_MS },
+      { id: 'n_seed3', userId: 'u_s1', text: '조새내님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - 6 * 36e5 },
+      { id: 'n_seed4', userId: 'u_s1', text: '정예빈님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - 2 * 36e5 },
       { id: 'n_seed2', userId: 'u_j1', text: '이서연님이 밥약을 수락했어요. 연락처를 확인해 보세요.', link: '#/my?tab=sent', read: false, createdAt: now - DAY_MS },
     ];
     // 신청마다 주고받는 대화 (선배 체험 계정이 받은 신청에 예시 대화)

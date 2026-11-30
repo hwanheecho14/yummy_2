@@ -100,12 +100,17 @@
     const link = (href, label, key, count) =>
       `<a href="${href}" class="${active === key ? 'active' : ''}">${label}${count ? `<span class="count">${count}</span>` : ''}</a>`;
     if (!me) {
-      nav.innerHTML = link('#/', '선배 찾기', 'list') + link('#/event', '☕ 이벤트', 'event') + link('#/login', '로그인', 'login');
+      nav.innerHTML =
+        link('#/', '선배 찾기', 'list') +
+        link('#/friends', '밥친구 찾기', 'friends') +
+        link('#/event', '☕ 이벤트', 'event') +
+        link('#/login', '로그인', 'login');
       return;
     }
     const pendingReceived = S.requestsOf(me.id).received.filter((r) => r.status === 'pending').length;
     nav.innerHTML =
       link('#/', '선배 찾기', 'list') +
+      link('#/friends', '밥친구 찾기', 'friends') +
       link('#/event', '☕ 이벤트', 'event') +
       link('#/my', '내 밥약', 'my', pendingReceived) +
       link('#/notifications', '알림', 'notifications', S.unreadCount(me.id)) +
@@ -113,17 +118,22 @@
       `<button type="button" class="link-btn" data-action="logout">로그아웃</button>`;
   }
 
-  // ---------- 선배 목록 ----------
-  function viewList() {
+  // ---------- 선배 / 밥친구 목록 ----------
+  function viewList(mode = 'seniors') {
+    const isFriends = mode === 'friends';
     const seniors = S.publicSeniors();
     const depts = [...new Set(seniors.map((s) => s.user.dept))].sort();
     const opt = (v, label, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
     const me = S.currentUser();
+    const heroTitle = isFriends ? '동기·후배와 편하게 밥 한 끼!' : '선배, 밥 한 끼 해요!';
+    const heroDesc = isFriends
+      ? '내 학번 기준 동기나 후배 밥친구를 찾아 부담 없이 같이 밥을 먹어 보세요.'
+      : '전공, 진로, 학교생활이 궁금하다면 부담 없이 선배에게 밥약을 신청해 보세요.';
     return `
       <section class="hero">
         <div class="hero-copy">
-          <h1>선배, 밥 한 끼 해요!</h1>
-          <p>전공, 진로, 학교생활이 궁금하다면 부담 없이 선배에게 밥약을 신청해 보세요.</p>
+          <h1>${heroTitle}</h1>
+          <p>${heroDesc}</p>
           ${me ? '' : '<p class="hero-cta"><a class="btn" href="#/login">로그인하고 시작하기</a></p>'}
         </div>
         <div class="hero-plate" aria-hidden="true">
@@ -137,29 +147,47 @@
         <select id="f-day" aria-label="요일">${opt('', '전체 요일', filters.day)}${S.DAYS.map((d) => opt(d, d + '요일', filters.day)).join('')}</select>
         <select id="f-slot" aria-label="시간대">${opt('', '전체 시간대', filters.slot)}${S.SLOTS.map((s) => opt(s.id, s.label, filters.slot)).join('')}</select>
       </section>
-      <div id="results"></div>`;
+      <div id="results" data-mode="${mode}"></div>`;
   }
 
   function renderResults() {
     const box = document.getElementById('results');
     if (!box) return;
+    const mode = box.dataset.mode || 'seniors';
+    const isFriends = mode === 'friends';
+    const me = S.currentUser();
     const q = filters.q.trim().toLowerCase();
     const list = S.publicSeniors().filter(({ user, profile }) => {
+      if (me) {
+        if (user.id === me.id) return false;
+        const myYear = Number(me.year);
+        const targetYear = Number(user.year);
+        if (!Number.isNaN(myYear) && !Number.isNaN(targetYear)) {
+          if (isFriends ? targetYear < myYear : targetYear >= myYear) return false;
+        }
+      }
       if (filters.dept && user.dept !== filters.dept) return false;
       if (filters.day && !profile.days.includes(filters.day)) return false;
       if (filters.slot && !profile.slots.includes(filters.slot)) return false;
       if (q && ![user.name, user.dept, profile.bio].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
+    const roleLabel = isFriends ? '밥친구' : '선배';
     if (!list.length) {
-      box.innerHTML = '<p class="empty">조건에 맞는 선배가 없어요. 필터를 바꿔 보세요.</p>';
+      box.innerHTML = `<p class="empty">조건에 맞는 ${roleLabel}가 없어요. 필터를 바꿔 보세요.</p>`;
       return;
     }
-    const me = S.currentUser();
+    const relBadge = (user) => {
+      if (!me || !isFriends) return '';
+      const diff = Number(user.year) - Number(me.year);
+      if (diff === 0) return ' · 동기';
+      if (diff > 0) return ' · 후배';
+      return '';
+    };
     const card = ({ user, profile }, tag) => `
         <a class="card senior-card ${tag ? 'highlight' : ''}" href="#/senior/${esc(user.id)}">
           ${tag ? `<span class="tag">${esc(tag)}</span>` : ''}
-          <div class="card-head">${initial(user)}<div><strong>${esc(user.name)}</strong><div class="sub">${userLine(user)}</div></div></div>
+          <div class="card-head">${initial(user)}<div><strong>${esc(user.name)}</strong><div class="sub">${userLine(user)}${relBadge(user)}</div></div></div>
           <p class="bio">${esc(profile.bio)}</p>
           <div class="chips">${chips(profile.days, 'day')}${chips(mergeSlotRanges(profile.slots))}</div>
           ${S.supportsEvent(profile) ? '<div class="event-chip">☕ 수요일 공강 밥약 가능</div>' : ''}
@@ -175,18 +203,21 @@
 
     if (!me) {
       box.innerHTML =
-        '<p class="note login-hint">로그인하면 우리 학과·단과대 선배를 먼저 모아서 보여드려요.</p>' +
-        section('🍚 전체 선배', '', list, '', '');
+        `<p class="note login-hint">${isFriends ? '로그인하면 내 학번 기준 동기·후배 밥친구를 먼저 모아서 보여드려요.' : '로그인하면 우리 학과·단과대 선배를 먼저 모아서 보여드려요.'}</p>` +
+        section(`🍚 전체 ${roleLabel}`, '', list, '', '');
       return;
     }
     const myCollege = S.collegeOf(me.dept);
     const sameDept = list.filter((x) => x.user.dept === me.dept);
     const sameCollege = list.filter((x) => x.user.dept !== me.dept && myCollege && S.collegeOf(x.user.dept) === myCollege);
     const others = list.filter((x) => !sameDept.includes(x) && !sameCollege.includes(x));
+    const sameDeptDesc = isFriends
+      ? '같은 학과 동기·후배와 편하게 밥 한 끼 나눠 보세요.'
+      : '같은 학과 선배라 전공 이야기를 바로 나눌 수 있어요.';
     box.innerHTML =
-      section(`🍽️ 우리 학과 선배 · ${me.dept}`, '같은 학과 선배라 전공 이야기를 바로 나눌 수 있어요.', sameDept, '같은 학과', 'featured') +
-      section(`🥢 같은 단과대 선배 · ${myCollege}`, '', sameCollege, '같은 단과대', 'featured') +
-      section(sameDept.length || sameCollege.length ? '🍚 다른 학과 선배' : '🍚 전체 선배', '', others, '', '');
+      section(`🍽️ 우리 학과 ${roleLabel} · ${me.dept}`, sameDeptDesc, sameDept, '같은 학과', 'featured') +
+      section(`🥢 같은 단과대 ${roleLabel} · ${myCollege}`, '', sameCollege, '같은 단과대', 'featured') +
+      section(sameDept.length || sameCollege.length ? `🍚 다른 학과 ${roleLabel}` : `🍚 전체 ${roleLabel}`, '', others, '', '');
   }
 
   // ---------- 선배 상세 + 신청 ----------
@@ -579,7 +610,8 @@
     let html;
     let active = parts[0] || 'list';
     switch (parts[0]) {
-      case undefined: html = viewList(); break;
+      case undefined: html = viewList('seniors'); break;
+      case 'friends': html = viewList('friends'); active = 'friends'; break;
       case 'senior': html = viewSenior(parts[1]); active = 'list'; break;
       case 'my': html = viewMy(params); break;
       case 'profile': html = viewProfile(); break;
