@@ -187,24 +187,17 @@
   }
 
   function load() {
+    // 브라우저에 기록을 남기지 않고, 페이지를 열 때마다 메모리에서만 초기 상태로 동작
     try {
-      db = JSON.parse(localStorage.getItem(KEY));
+      localStorage.removeItem(KEY);
     } catch (e) {
-      db = null;
+      /* 무시 */
     }
-    if (!db || db.version !== DB_VERSION) {
-      db = seed();
-      save();
-    }
-    if (!Array.isArray(db.messages)) db.messages = []; // 대화 기능 이전에 저장된 데이터
+    db = seed();
   }
 
   function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(db));
-    } catch (e) {
-      /* 저장 불가 환경(사생활 보호 모드 등): 메모리에서만 동작 */
-    }
+    // 데모/체험 전용: 브라우저 저장소(localStorage)에 기록을 남기지 않음
   }
 
   // ---------- 사용자 ----------
