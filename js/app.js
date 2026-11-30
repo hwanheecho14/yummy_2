@@ -11,6 +11,20 @@
   const slotOf = (id) => S.SLOTS.find((s) => s.id === id);
   const slotText = (id) => (slotOf(id) ? slotOf(id).label : id);
   const sortSlots = (ids) => S.SLOTS.filter((s) => ids.includes(s.id)).map((s) => s.id);
+  // 겹치거나 이어지는 2시간 단위 시간대를 하나의 구간으로 합쳐 표시 (예: 11~13, 12~14, 13~15 -> 11:00~15:00)
+  function mergeSlotRanges(ids) {
+    const slots = S.SLOTS.filter((s) => ids.includes(s.id));
+    const ranges = [];
+    for (const s of slots) {
+      const last = ranges[ranges.length - 1];
+      if (last && s.start <= last.end) {
+        last.end = Math.max(last.end, s.start + 2);
+      } else {
+        ranges.push({ start: s.start, end: s.start + 2 });
+      }
+    }
+    return ranges.map((r) => `${r.start}:00~${r.end}:00`);
+  }
 
   function fmtDate(iso) {
     const d = new Date(iso + 'T00:00:00');
@@ -147,7 +161,7 @@
           ${tag ? `<span class="tag">${esc(tag)}</span>` : ''}
           <div class="card-head">${initial(user)}<div><strong>${esc(user.name)}</strong><div class="sub">${userLine(user)}</div></div></div>
           <p class="bio">${esc(profile.bio)}</p>
-          <div class="chips">${chips(profile.days, 'day')}${chips(sortSlots(profile.slots).map(slotText))}</div>
+          <div class="chips">${chips(profile.days, 'day')}${chips(mergeSlotRanges(profile.slots))}</div>
           ${S.supportsEvent(profile) ? '<div class="event-chip">☕ 수요일 공강 밥약 가능</div>' : ''}
         </a>`;
     const section = (title, desc, items, tag, cls) =>
@@ -210,7 +224,7 @@
         <p class="bio full">${esc(profile.bio)}</p>
         <dl class="facts">
           <dt>가능한 요일</dt><dd><div class="chips">${chips(profile.days.map((d) => d + '요일'), 'day')}</div></dd>
-          <dt>가능한 시간대</dt><dd><div class="chips">${chips(sortSlots(profile.slots).map(slotText))}</div></dd>
+          <dt>가능한 시간대</dt><dd><div class="chips">${chips(mergeSlotRanges(profile.slots))}</div></dd>
         </dl>
         ${safety}
       </article>
