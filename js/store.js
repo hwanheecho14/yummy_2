@@ -1,7 +1,7 @@
 // 데이터 저장소: 모든 데이터는 브라우저 localStorage에 저장됩니다 (백엔드 없음).
 (function () {
-  const KEY = 'bapyak-db-v6';
-  const DB_VERSION = 6;
+  const KEY = 'bapyak-db-v7';
+  const DB_VERSION = 7;
   const DAY_MS = 864e5;
 
   const DAYS = ['월', '화', '수', '목', '금'];
@@ -82,7 +82,7 @@
       id, username, name, dept, year, contact, pwHash: null, createdAt: now,
     });
     const users = [
-      user('u_s1', 'demo_senior', '김민준', '컴퓨터학부', '20', '카카오톡 오픈채팅 "민준 선배와 밥약"'),
+      user('u_s1', 'demo_senior', '김민준', '지능형시스템공학과', '20', '카카오톡 오픈채팅 "민준 선배와 밥약"'),
       user('u_s2', 'seoyeon', '이서연', '경영학부', '21', '인스타그램 @seoyeon.demo'),
       user('u_s3', 'jiho', '박지호', '문화인류학과', '19', '카카오톡 오픈채팅 "지호 선배"'),
       user('u_s4', 'yujin', '최유진', '기계공학과', '21', '카카오톡 ID yujin_demo'),
@@ -104,7 +104,11 @@
       user('u_s20', 'gunwoo', '남건우', '수리데이터사이언스학과', '21', '카카오톡 ID gunwoo_data'),
       user('u_s21', 'sohee', '안소희', '영상디자인학과', '22', '인스타그램 @sohee.design'),
       user('u_s22', 'jaewon', '홍재원', '배터리소재화학공학과', '20', '카카오톡 ID jaewon_mce'),
-      user('u_j1', 'demo_junior', '조새내', '컴퓨터학부', '25', '카카오톡 ID saenae_25'),
+      user('u_s23', 'minhyuk', '이민혁', '지능형시스템공학과', '21', '카카오톡 ID minhyuk_ise'),
+      user('u_s24', 'seoyoung', '박서영', '지능형시스템공학과', '22', '인스타그램 @seoyoung.ise'),
+      user('u_s25', 'jihoon', '최지훈', '지능형시스템공학과', '20', '카카오톡 오픈채팅 "지훈 선배 밥약"'),
+      user('u_s26', 'yebin', '정예빈', '지능형시스템공학과', '23', '인스타그램 @yebin.ise'),
+      user('u_j1', 'demo_junior', '조새내', '지능형시스템공학과', '25', '카카오톡 ID saenae_25'),
       user('u_j2', 'yerin', '한예린', '경영학부', '25', '인스타그램 @yerin.25'),
     ];
     const profile = (userId, bio, days, slots) => ({ userId, bio, days, slots: expandSlots(slots), isPublic: true });
@@ -131,12 +135,16 @@
       profile('u_s20', '통계·데이터 분석 스터디 운영 중! 수학 과목 공부법 알려드려요.', ['월', '화', '수'], ['lunch']),
       profile('u_s21', '모션그래픽 외주 경험 있어요. 영상 툴 배우는 순서 같이 정해봐요.', ['수', '목'], ['lunch', 'dinner']),
       profile('u_s22', '배터리 소재 연구실 학부연구생이에요. 연구실 컨택 방법 알려드릴게요.', ['화', '수', '금'], ['lunch']),
+      profile('u_s23', '임베디드·자율주행 프로젝트 동아리 활동 중이에요. 지능형시스템공학과 전공 로드맵 궁금하면 편하게 물어보세요!', ['월', '수', '목'], ['lunch']),
+      profile('u_s24', 'AI·제어 융합 연구실 학부연구생이에요. 실험실 생활이나 대학원 진학 이야기 나눠요!', ['화', '수', '금'], ['lunch', 'dinner']),
+      profile('u_s25', '스마트팩토리 관련 산학협력 인턴 다녀왔어요. 취업 준비, 학점 관리 꿀팁 공유해 드릴게요.', ['월', '목'], ['dinner']),
+      profile('u_s26', '지능형시스템공학과 학생회 출신이에요! 수강신청, 팀플, 학교생활 꿀팁 다 알려드릴게요.', ['화', '수', '목'], ['breakfast', 'lunch']),
     ];
     const requests = [
       {
         id: 'r_seed1', fromId: 'u_j2', toId: 'u_s1',
         options: [{ date: plusDays(2), slot: 'h12' }, { date: plusDays(4), slot: 'h18' }],
-        message: '안녕하세요 선배님! 컴퓨터학부 복수전공을 고민 중인데 이야기 들어보고 싶어요.',
+        message: '안녕하세요 선배님! 지능형시스템공학과 복수전공을 고민 중인데 이야기 들어보고 싶어요.',
         status: 'pending', chosen: null, createdAt: now - DAY_MS, respondedAt: null,
       },
       {
