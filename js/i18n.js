@@ -255,6 +255,34 @@
     '신고가 접수됐어요.': 'Report submitted.',
     '차단했어요.': 'User blocked.',
     '가입을 환영해요!': 'Welcome aboard!',
+
+    // 밥약 후기 · 매너 평가
+    '⭐ 매너 평가': '⭐ Manner Rating & Reviews',
+    '⭐ 후기 남기기': '⭐ Write Review',
+    '후기 남기기': 'Submit Review',
+    '내가 남긴 후기': 'Your review',
+    '아직 받은 후기가 없어요. 밥약 후 첫 후기를 남겨 주세요!': 'No reviews yet. Leave the first review after your meal!',
+    '아직 받은 후기가 없어요. 밥약이 끝나면 상대가 후기를 남길 수 있어요.': 'No reviews yet. Others can leave a review after your meal.',
+    '별점': 'Rating',
+    '좋았던 점': 'What was great?',
+    '(여러 개 골라도 돼요)': '(Select all that apply)',
+    '한 줄 후기': 'Short Review',
+    '다른 학생들에게 도움이 되는 후기를 남겨 주세요.': 'Share a helpful review for other students.',
+    '후기를 남겼어요. 고마워요! ⭐': 'Review submitted. Thank you! ⭐',
+    '후기를 남길 수 없는 밥약이에요.': 'Cannot review this meal.',
+    '수락된 밥약에만 후기를 남길 수 있어요.': 'Only accepted meals can be reviewed.',
+    '밥약 날짜가 지나면 후기를 남길 수 있어요.': 'You can leave a review once the meal date arrives.',
+    '이미 후기를 남겼어요.': 'You already reviewed this meal.',
+    '후기를 남길 수 없는 사용자예요.': 'Cannot review this user.',
+    '⏰ 약속 시간을 잘 지켜요': '⏰ Always on time',
+    '😊 친절하고 편했어요': '😊 Kind & comfortable',
+    '💬 대화가 즐거웠어요': '💬 Great conversation',
+    '📚 도움 되는 이야기를 들었어요': '📚 Helpful advice',
+    '🍽️ 메뉴·장소를 잘 골랐어요': '🍽️ Great food & spot pick',
+    '🙌 또 만나고 싶어요': '🙌 Would meet again',
+    '약속에 안 나왔거나 불쾌한 일이 있었다면 후기 대신 프로필의': 'If there was a no-show or issue, please use',
+    '를 이용해 주세요.': ' on their profile instead of a review.',
+    '알 수 없음': 'Unknown',
   };
 
   const COLLEGES_EN = {
@@ -396,6 +424,14 @@
     });
     s = s.replace(/^밥약이 확정될 때마다 1번씩 응모돼요\. 지금까지 전체 (\d+)건 응모됐어요\.$/, 'Each confirmed meal counts as 1 entry. Total entries so far: $1.');
     s = s.replace(/^\(지금 (\d+)명\)$/, '($1 available now)');
+    s = s.replace(/^후기 (\d+)개$/, '$1 review(s)');
+    s = s.replace(/^·\s*후기 (\d+)개(.*)$/, (_, n, rest) => `· ${n} review(s)${rest ? rest.replace(/(⏰ 약속 시간을 잘 지켜요|😊 친절하고 편했어요|💬 대화가 즐거웠어요|📚 도움 되는 이야기를 들었어요|🍽️ 메뉴·장소를 잘 골랐어요|🙌 또 만나고 싶어요)/g, (m) => EXACT[m] || m) : ''}`);
+    s = s.replace(/^(\S.+?) (\d{2})학번 · (.+)$/, (_, d, yr, ago) => `${DEPTS_EN[d] || d} '${yr} · ${translateText(ago)}`);
+    s = s.replace(/^⭐ (.+)님이 밥약 후기를 남겼어요\.$/, '⭐ $1 left you a meal review.');
+    s = s.replace(/^님과의 밥약 어땠나요\?$/, ' — How was your meal?');
+    s = s.replace(/^\(선택, (\d+)자 이내\)$/, '(Optional, up to $1 chars)');
+    s = s.replace(/^밥약 날\(([^)]+)\)이 되면 후기를 남길 수 있어요\.$/, (_, d) => `You can leave a review starting on ${translateText(d)}.`);
+    s = s.replace(/^후기는 (.+)님 프로필에 공개돼요\. 다른 사람에게는 이름 대신 학과·학번만 보여요\. 한 번 남긴 후기는 고칠 수 없어요\.$/, 'Reviews are shown on $1\'s profile with only your dept & year visible. Submitted reviews cannot be edited.');
 
     return lead + s + trail;
   }

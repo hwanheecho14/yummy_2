@@ -550,6 +550,31 @@ blockquote {
 .preset-btn:hover { border-color: var(--primary); color: var(--primary-deep); }
 .preset-btn.muted { background: var(--surface); color: var(--muted); }
 
+/* ---------- 밥약 후기 · 매너 평가 ---------- */
+.manner-line { margin: -4px 0 10px; font-size: 0.88rem; color: var(--accent-ink); }
+.manner-line b { font-weight: 700; }
+.stars-view { color: #f5a623; letter-spacing: 1px; }
+.stars-view .off { color: var(--line); }
+.manner-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 12px; }
+.manner-score { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 84px; }
+.manner-score > b { font-family: var(--font-title); font-size: 2rem; line-height: 1; color: var(--text); }
+.chip.manner { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.chip.manner b { margin-left: 2px; }
+.reviews { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.review { border-top: 1.5px solid var(--line); padding-top: 10px; }
+.review p { margin: 4px 0 0; }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.review-btn { margin: 8px 8px 0 0; }
+.review-done { margin-top: 8px; }
+/* 별점 입력: DOM은 5→1 순서, 화면은 1→5 순서로 뒤집어서 고른 별 왼쪽까지 칠함 */
+.stars-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+.stars-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.stars-input label { font-size: 2rem; line-height: 1; cursor: pointer; color: var(--line); transition: color 0.1s; }
+.stars-input input:checked ~ label,
+.stars-input label:hover,
+.stars-input label:hover ~ label { color: #f5a623; }
+.stars-input input:focus-visible + label { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+
 /* ---------- 알림 ---------- */
 .notifs { list-style: none; padding: 0; margin: 0; }
 .notifs li {
