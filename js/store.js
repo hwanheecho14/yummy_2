@@ -1,7 +1,7 @@
 // 데이터 저장소: 모든 데이터는 브라우저 localStorage에 저장됩니다 (백엔드 없음).
 (function () {
-  const KEY = 'bapyak-db-v14';
-  const DB_VERSION = 14;
+  const KEY = 'bapyak-db-v15';
+  const DB_VERSION = 15;
   const DAY_MS = 864e5;
 
   const DAYS = ['월', '화', '수', '목', '금'];
@@ -235,6 +235,34 @@
         status: 'pending', chosen: null, createdAt: now - 2 * DAY_MS, respondedAt: null,
       },
     ];
+    // 이미 끝난 밥약 예시 (후기·매너 평가를 보여주기 위함). 주말이면 바로 앞 금요일로 옮김
+    const pastWeekday = (daysAgo) => {
+      let n = daysAgo;
+      while (!DAYS.includes(weekday(plusDays(-n)))) n++;
+      return plusDays(-n);
+    };
+    const past = (id, fromId, toId, daysAgo, slot) => ({
+      id, fromId, toId, options: [{ date: pastWeekday(daysAgo), slot }], message: '',
+      status: 'accepted', chosen: 0, createdAt: now - (daysAgo + 3) * DAY_MS, respondedAt: now - (daysAgo + 2) * DAY_MS,
+    });
+    requests.push(
+      past('r_past1', 'u_b1', 'u_s1', 12, 'h12'),
+      past('r_past2', 'u_b2', 'u_s1', 20, 'h18'),
+      past('r_past3', 'u_b1', 'u_s23', 9, 'h12'),
+      past('r_past4', 'u_j2', 'u_s2', 15, 'h12'),
+      past('r_past5', 'u_j1', 'u_s9', 3, 'h12') // 후배 체험 계정이 아직 후기를 안 남긴 밥약
+    );
+    const [ON_TIME, KIND, FUN, HELPFUL, TASTY, AGAIN] = REVIEW_TAGS;
+    const rev = (id, requestId, fromId, toId, rating, tags, comment, daysAgo) =>
+      ({ id, requestId, fromId, toId, rating, tags, comment, createdAt: now - daysAgo * DAY_MS });
+    const reviews = [
+      rev('rv_seed1', 'r_past1', 'u_b1', 'u_s1', 5, [KIND, HELPFUL], '인턴 준비 이야기 정말 도움 됐어요. 질문 많이 했는데 다 친절하게 받아주셨어요!', 11),
+      rev('rv_seed2', 'r_past1', 'u_s1', 'u_b1', 5, [ON_TIME, FUN], '', 11),
+      rev('rv_seed3', 'r_past2', 'u_b2', 'u_s1', 4, [FUN, TASTY], '추천해 주신 돈까스집 최고였어요.', 19),
+      rev('rv_seed4', 'r_past3', 'u_b1', 'u_s23', 5, [KIND, AGAIN], '새내기 질문 하나하나 다 답해 주셨어요. 또 밥약하고 싶어요!', 8),
+      rev('rv_seed5', 'r_past4', 'u_j2', 'u_s2', 4, [TASTY], '파스타집 진짜 맛있었어요 🍝', 14),
+      rev('rv_seed6', 'r_past5', 'u_s9', 'u_j1', 5, [ON_TIME, AGAIN], '질문 준비를 많이 해 와서 이야기가 잘 통했어요.', 2),
+    ];
     const notifications = [
       { id: 'n_seed1', userId: 'u_s1', text: '한예린님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - DAY_MS },
       { id: 'n_seed2', userId: 'u_j1', text: '이서연님이 밥약을 수락했어요. 연락처를 확인해 보세요.', link: '#/my?tab=sent', read: false, createdAt: now - DAY_MS },
@@ -250,7 +278,7 @@
       { id: 'mt_seed2', hostId: 'u_s9', title: '컴퓨터학부 선배 2 + 새내기 2, 마라탕 먹어요', format: '2v2', date: plusDays(3), slot: 'h17', place: '후문 마라탕집', capacity: 4, memberIds: ['u_s9', 'u_s6'], createdAt: now - 6 * 36e5 },
       { id: 'mt_seed3', hostId: 'u_b2', title: '금요일 점심 새로운 맛집 탐방', format: 'free', date: plusDays(4), slot: 'h11', place: '한대앞역 근처', capacity: 3, memberIds: ['u_b2'], createdAt: now - 36e5 },
     ];
-    return { version: DB_VERSION, users, profiles, requests, notifications, messages, meetups, reports: [], blocks: [], session: null };
+    return { version: DB_VERSION, users, profiles, requests, notifications, messages, meetups, reviews, reports: [], blocks: [], session: null };
   }
 
   function load() {
@@ -265,6 +293,7 @@
     }
     if (!Array.isArray(db.messages)) db.messages = []; // 대화 기능 이전에 저장된 데이터
     if (!Array.isArray(db.meetups)) db.meetups = [];
+    if (!Array.isArray(db.reviews)) db.reviews = [];
   }
 
   // 저장에 성공하면 true. 저장 공간이 꽉 찼거나 저장할 수 없는 환경이면 false (메모리에서만 동작)
@@ -744,6 +773,54 @@
   const eventEntryCount = () => db.requests.filter(isEventRequest).length;
   const supportsEvent = (profile) => windowsOn(profile, EVENT.day).includes(EVENT.slot);
 
+  // ---------- 밥약 후기 · 매너 평가 ----------
+  // 수락된 밥약의 확정 날짜가 되면(당일 포함) 두 사람이 서로 한 번씩 별점(1~5), 매너 태그, 한 줄 후기를 남길 수 있음.
+  // 다른 사람에게는 평균 별점·태그 개수와 후기 글만 보이고, 누가 썼는지는 학과·학번까지만 보여줌
+  const REVIEW_TAGS = ['⏰ 약속 시간을 잘 지켜요', '😊 친절하고 편했어요', '💬 대화가 즐거웠어요', '📚 도움 되는 이야기를 들었어요', '🍽️ 메뉴·장소를 잘 골랐어요', '🙌 또 만나고 싶어요'];
+  const REVIEW_COMMENT_MAX = 200;
+  const reviewOf = (requestId, fromId) => db.reviews.find((v) => v.requestId === requestId && v.fromId === fromId) || null;
+  const mealDate = (r) => (r && r.status === 'accepted' && r.options[r.chosen] ? r.options[r.chosen].date : null);
+
+  // 후기를 쓸 수 없으면 이유(문자열), 쓸 수 있으면 null
+  function reviewBlocker(r, userId) {
+    if (!isParticipant(r, userId)) return '후기를 남길 수 없는 밥약이에요.';
+    if (r.status !== 'accepted') return '수락된 밥약에만 후기를 남길 수 있어요.';
+    if (mealDate(r) > today()) return '밥약 날짜가 지나면 후기를 남길 수 있어요.';
+    if (reviewOf(r.id, userId)) return '이미 후기를 남겼어요.';
+    if (isBlocked(r.fromId, r.toId)) return '후기를 남길 수 없는 사용자예요.';
+    return null;
+  }
+
+  function createReview(requestId, { rating, tags = [], comment = '' }) {
+    const me = currentUser();
+    if (!me) return '로그인이 필요해요.';
+    const r = requestById(requestId);
+    const blocker = reviewBlocker(r, me.id);
+    if (blocker) return blocker;
+    if (!(Number.isInteger(rating) && rating >= 1 && rating <= 5)) return '별점을 1~5개 중에서 골라 주세요.';
+    if (tags.some((t) => !REVIEW_TAGS.includes(t))) return '매너 태그를 다시 골라 주세요.';
+    comment = comment.trim();
+    if (comment.length > REVIEW_COMMENT_MAX) return `후기는 ${REVIEW_COMMENT_MAX}자 이내로 써 주세요.`;
+    const toId = r.fromId === me.id ? r.toId : r.fromId;
+    db.reviews.push({ id: uid('rv'), requestId, fromId: me.id, toId, rating, tags: [...new Set(tags)], comment, createdAt: Date.now() });
+    notify(toId, `⭐ ${me.name}님이 밥약 후기를 남겼어요.`, '#/profile');
+    save();
+    return null;
+  }
+
+  const reviewsOf = (userId) => db.reviews.filter((v) => v.toId === userId).sort((a, b) => b.createdAt - a.createdAt);
+
+  // 받은 후기 요약: 개수, 평균 별점(소수 첫째 자리), 많이 받은 태그 순
+  function mannerOf(userId) {
+    const list = reviewsOf(userId);
+    const count = list.length;
+    const avg = count ? Math.round((list.reduce((s, v) => s + v.rating, 0) / count) * 10) / 10 : 0;
+    const tags = REVIEW_TAGS.map((tag) => ({ tag, n: list.filter((v) => v.tags.includes(tag)).length }))
+      .filter((x) => x.n)
+      .sort((a, b) => b.n - a.n);
+    return { count, avg, tags, list };
+  }
+
   load();
 
   window.Store = {
@@ -754,5 +831,6 @@
     notificationsOf, unreadCount, markAllRead, reset,
     EVENT, isEventOption, eventEntriesOf, eventEntryCount, supportsEvent,
     MESSAGE_TEXT_MAX, requestById, isParticipant, canChat, messagesOf, sendMessage, demoReply, markMessagesRead, unreadMessages,
+    REVIEW_TAGS, REVIEW_COMMENT_MAX, reviewOf, mealDate, reviewBlocker, createReview, reviewsOf, mannerOf,
   };
 })();
