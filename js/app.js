@@ -18,6 +18,13 @@
   // 카드용 한 줄: '🍴 돈까스 · 마라탕 · 쌀국수'
   const foodLine = (profile) =>
     (profile.foods || []).length ? `<p class="food-line">🍴 ${profile.foods.slice(0, 3).map(esc).join(' · ')}</p>` : '';
+  // 카드용 한 줄: '⭐ 4.5 · 후기 2개 · 😊 친절하고 편했어요'
+  const mannerLine = (userId) => {
+    const m = S.mannerOf(userId);
+    if (!m.count) return '';
+    return `<p class="manner-line">⭐ <b>${m.avg.toFixed(1)}</b> · 후기 ${m.count}개${m.tags[0] ? ` · ${esc(m.tags[0].tag)}` : ''}</p>`;
+  };
+  const stars = (n) => `<span class="stars-view" aria-label="별점 ${n}점">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
 
   function fmtDate(iso) {
     const d = new Date(iso + 'T00:00:00');
@@ -222,6 +229,7 @@
           <div class="card-head">${initial(user)}<div><strong>${esc(user.name)}</strong><div class="sub">${userLine(user)}</div></div></div>
           <p class="bio">${esc(profile.bio)}</p>
           ${foodLine(profile)}
+          ${mannerLine(user.id)}
           <div class="chips">${availChips(profile)}</div>
           ${S.supportsEvent(profile) ? '<div class="event-chip">☕ 수요일 공강 밥약 가능</div>' : ''}
           ${matchBadge(profile)}
@@ -311,7 +319,76 @@
         </dl>
         ${safety}
       </article>
+      <section class="card">${mannerBlock(id, '아직 받은 후기가 없어요. 밥약 후 첫 후기를 남겨 주세요!')}</section>
       <section class="card">${action}</section>`;
+  }
+
+  // ---------- 밥약 후기 · 매너 평가 ----------
+  // 받은 후기 요약 + 최근 후기 글. 쓴 사람은 이름 대신 학과·학번만 보여줌
+  function mannerBlock(userId, emptyText) {
+    const m = S.mannerOf(userId);
+    if (!m.count) return `<h2>⭐ 매너 평가</h2><p class="note">${esc(emptyText)}</p>`;
+    const tagChips = m.tags.map((t) => `<span class="chip manner">${esc(t.tag)} <b>${t.n}</b></span>`).join('');
+    const comments = m.list
+      .filter((v) => v.comment)
+      .slice(0, 5)
+      .map((v) => {
+        const w = S.userById(v.fromId);
+        return `<li class="review">
+            <div class="review-head">${stars(v.rating)}<span class="sub">${w ? `${esc(w.dept)} ${esc(w.year)}학번` : '알 수 없음'} · ${timeAgo(v.createdAt)}</span></div>
+            <p>${esc(v.comment)}</p>
+          </li>`;
+      })
+      .join('');
+    return `
+      <h2>⭐ 매너 평가</h2>
+      <div class="manner-summary">
+        <div class="manner-score"><b>${m.avg.toFixed(1)}</b>${stars(Math.round(m.avg))}<span class="sub">후기 ${m.count}개</span></div>
+        <div class="chips">${tagChips}</div>
+      </div>
+      ${comments ? `<ul class="reviews">${comments}</ul>` : ''}`;
+  }
+
+  // 내 밥약 카드 아래: 후기 남기기 버튼 또는 남긴 후기
+  function reviewAction(r) {
+    const me = S.currentUser();
+    if (r.status !== 'accepted') return '';
+    const mine = S.reviewOf(r.id, me.id);
+    if (mine) return `<p class="note review-done">내가 남긴 후기 ${stars(mine.rating)}${mine.tags.length ? ` · ${mine.tags.map(esc).join(', ')}` : ''}</p>`;
+    if (S.mealDate(r) > S.today()) return `<p class="note">밥약 날(${fmtDate(S.mealDate(r))})이 되면 후기를 남길 수 있어요.</p>`;
+    if (S.reviewBlocker(r, me.id)) return '';
+    return `<a class="btn small review-btn" href="#/review/${esc(r.id)}">⭐ 후기 남기기</a>`;
+  }
+
+  function viewReview(id) {
+    const me = S.currentUser();
+    const r = S.requestById(id);
+    const back = '<a class="btn ghost" href="#/my">내 밥약으로</a>';
+    if (!S.isParticipant(r, me.id)) return `<div class="card"><p>후기를 남길 수 없는 밥약이에요.</p>${back}</div>`;
+    const blocker = S.reviewBlocker(r, me.id);
+    if (blocker) return `<div class="card"><p>${esc(blocker)}</p>${back}</div>`;
+    const other = S.userById(r.fromId === me.id ? r.toId : r.fromId);
+    const o = r.options[r.chosen];
+    const starInputs = [5, 4, 3, 2, 1]
+      .map((n) => `<input type="radio" id="star${n}" name="rating" value="${n}" ${n === 5 ? 'checked' : ''}><label for="star${n}" title="${n}점">★</label>`)
+      .join('');
+    return `
+      <a class="back" href="#/my?tab=${r.fromId === me.id ? 'sent' : 'received'}">← 내 밥약</a>
+      <section class="card narrow">
+        <div class="card-head">${initial(other)}<div><strong>${esc(other.name)}</strong>님과의 밥약 어땠나요?
+          <div class="sub">${fmtDate(o.date)} ${esc(slotText(o.slot))}</div></div></div>
+        <form data-form="review" data-id="${esc(id)}" class="stack">
+          <fieldset><legend>별점</legend><div class="stars-input">${starInputs}</div></fieldset>
+          <fieldset><legend>좋았던 점 <span class="sub">(여러 개 골라도 돼요)</span></legend>
+            <div class="checks">${S.REVIEW_TAGS.map((t) => `<label class="check"><input type="checkbox" name="tag" value="${esc(t)}"> ${esc(t)}</label>`).join('')}</div>
+          </fieldset>
+          <label>한 줄 후기 <span class="sub">(선택, ${S.REVIEW_COMMENT_MAX}자 이내)</span>
+            <textarea name="comment" rows="3" maxlength="${S.REVIEW_COMMENT_MAX}" placeholder="다른 학생들에게 도움이 되는 후기를 남겨 주세요."></textarea></label>
+          <button class="btn" type="submit">후기 남기기</button>
+          <p class="note">후기는 ${esc(other.name)}님 프로필에 공개돼요. 다른 사람에게는 이름 대신 학과·학번만 보여요. 한 번 남긴 후기는 고칠 수 없어요.</p>
+          <p class="note">약속에 안 나왔거나 불쾌한 일이 있었다면 후기 대신 프로필의 <b>신고하기</b>를 이용해 주세요.</p>
+        </form>
+      </section>`;
   }
 
   // ---------- 수요일 공강 커피 이벤트 ----------
@@ -505,6 +582,7 @@
         ${eventLine}
         ${r.message ? `<blockquote>${esc(r.message)}</blockquote>` : ''}
         ${body}
+        ${reviewAction(r)}
         ${chatButton(r)}
       </article>`;
   }
@@ -1045,6 +1123,7 @@
           <button class="btn" type="submit">밥약 프로필 저장</button>
         </form>
       </section>
+      <section class="card">${mannerBlock(me.id, '아직 받은 후기가 없어요. 밥약이 끝나면 상대가 후기를 남길 수 있어요.')}</section>
       <p class="quiet center"><button type="button" class="link-btn" data-action="reset">데모 데이터 초기화</button></p>`;
   }
 
@@ -1112,7 +1191,7 @@
     const parts = (path || '/').split('/').filter(Boolean);
     const params = new URLSearchParams(query || '');
     const me = S.currentUser();
-    const needsLogin = ['my', 'profile', 'notifications', 'chat'];
+    const needsLogin = ['my', 'profile', 'notifications', 'chat', 'review'];
 
     if (needsLogin.includes(parts[0]) && !me) {
       location.replace('#/login?next=' + encodeURIComponent(location.hash));
@@ -1130,6 +1209,7 @@
       case 'event': html = viewEvent(); break;
       case 'food': html = viewFood(); break;
       case 'chat': html = viewChat(parts[1]); active = 'my'; break;
+      case 'review': html = viewReview(parts[1]); active = 'my'; break;
       case 'meetup': html = parts[1] === 'new' ? viewMeetupNew() : viewMeetup(parts[1]); active = 'list'; break;
       case 'login': html = viewLogin(params); break;
       case 'signup': html = viewSignup(params); active = 'login'; break;
@@ -1400,6 +1480,15 @@
       case 'chat':
         sendChat(form.dataset.id, d.text || '');
         return;
+      case 'review': {
+        const r = S.requestById(form.dataset.id);
+        err = S.createReview(form.dataset.id, { rating: Number(d.rating), tags: asArray(d.tag), comment: d.comment || '' });
+        if (!err) {
+          toast('후기를 남겼어요. 고마워요! ⭐');
+          return go(`#/my?tab=${r.fromId === S.currentUser().id ? 'sent' : 'received'}`);
+        }
+        break;
+      }
       case 'respond':
         err = S.respond(form.dataset.id, true, Number(d.chosen));
         if (!err) {
