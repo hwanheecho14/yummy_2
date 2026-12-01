@@ -118,6 +118,150 @@
       `<button type="button" class="link-btn" data-action="logout">로그아웃</button>`;
   }
 
+  // ---------- 밥친구용 학식 메뉴 · 더치페이 ----------
+  const CAFETERIAS = [
+    {
+      name: '학생복지관',
+      hours: '점심 11:00~14:00 · 저녁 17:00~18:30',
+      split: true,
+      menu: {
+        월: { a: ['제육덮밥', '유부장국', '배추김치'], b: ['수제등심돈까스', '크림스프', '양배추샐러드', '단무지'] },
+        화: { a: ['김치볶음밥&계란후라이', '어묵국', '깍두기'], b: ['치즈닭갈비정식', '미역국', '마카로니샐러드', '공깃밥'] },
+        수: { a: ['카레라이스&소시지', '미소국', '단무지'], b: ['직화불고기뚝배기', '잡채', '계란말이', '공깃밥'] },
+        목: { a: ['참치마요덮밥', '콩나물국', '배추김치'], b: ['매콤크림파스타&마늘빵', '치킨텐더', '피클'] },
+        금: { a: ['얼큰순두부찌개', '어묵볶음', '공깃밥'], b: ['규동&미니우동 세트', '타코야끼', '초생강'] },
+      },
+    },
+    {
+      name: '기숙사 (창의인재원)',
+      hours: '조식 07:30~09:00 · 중식 11:30~13:30 · 석식 17:00~18:50',
+      price: '5,500원',
+      menu: {
+        월: ['뼈해장국', '오징어젓갈', '깻잎장아찌', '석박지'],
+        화: ['간장찜닭', '시금치된장국', '감자채볶음', '배추김치'],
+        수: ['뚝배기불고기', '계란찜', '콩자반', '깍두기'],
+        목: ['부대찌개&라면사리', '함박스테이크', '무생채', '배추김치'],
+        금: ['삼겹살김치찜', '미역냉국', '두부조림', '열무김치'],
+      },
+    },
+    {
+      name: '창의보육원',
+      hours: '점심 11:30~13:30',
+      price: '6,000원',
+      menu: {
+        월: ['고등어무조림', '청국장찌개', '시금치나물', '배추김치'],
+        화: ['소고기버섯전골', '잡채', '애호박볶음', '깍두기'],
+        수: ['오징어볶음&소면', '미역국', '계란말이', '백김치'],
+        목: ['닭볶음탕', '북어해장국', '도토리묵무침', '배추김치'],
+        금: ['돈사태김치찌개', '동그랑땡전', '숙주나물', '총각김치'],
+      },
+    },
+  ];
+
+  const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+  function splitBill(total, people) {
+    if (!(total > 0) || !(people >= 2)) return null;
+    const each = Math.ceil(total / people / 10) * 10;
+    return { each, extra: each * people - total };
+  }
+  const dutchText = (total, people, memo) => {
+    const s = splitBill(total, people);
+    if (!s) return '';
+    return `🧾 엔빵: 총 ${won(total)} ÷ ${people}명 = 1인 ${won(s.each)}${s.extra ? ` (올림 때문에 ${won(s.extra)} 남아요)` : ''}${memo ? ` · 송금처: ${memo}` : ''}`;
+  };
+  function readDutch(box) {
+    return {
+      total: Number(box.querySelector('[name=dutchTotal]').value),
+      people: Number(box.querySelector('[name=dutchPeople]').value),
+      memo: box.querySelector('[name=dutchMemo]').value.trim(),
+    };
+  }
+  function updateDutch(box) {
+    const { total, people, memo } = readDutch(box);
+    box.querySelector('.dutch-result').textContent = dutchText(total, people, memo) || '총 금액과 2명 이상 인원을 입력해 주세요.';
+  }
+
+  function dutchPayCard({ people = 2, chatId = '', standalone = false }) {
+    const presets = standalone
+      ? `<div class="chips dutch-presets">
+           <button type="button" class="preset-btn" data-action="dutch-add" data-amount="4500">+ 복지관 A (4,500원)</button>
+           <button type="button" class="preset-btn" data-action="dutch-add" data-amount="6500">+ 복지관 B (6,500원)</button>
+           <button type="button" class="preset-btn" data-action="dutch-add" data-amount="5500">+ 기숙사 (5,500원)</button>
+           <button type="button" class="preset-btn" data-action="dutch-add" data-amount="6000">+ 창의보육원 (6,000원)</button>
+           <button type="button" class="preset-btn muted" data-action="dutch-clear">초기화</button>
+         </div>`
+      : '';
+    const actionBtn = chatId
+      ? '<button type="button" class="btn small" data-action="send-dutch">대화방에 보내기</button>'
+      : '<button type="button" class="btn ghost small" data-action="copy-dutch">엔빵 결과 복사</button>';
+    const body = `
+      <div class="dutch-body" data-chat="${esc(chatId)}">
+        ${presets}
+        <div class="inline two">
+          <label>총 금액 (원)<input type="number" name="dutchTotal" min="0" step="100" inputmode="numeric" placeholder="예: 11000"></label>
+          <label>인원 (명)<input type="number" name="dutchPeople" min="2" max="20" value="${people}" inputmode="numeric"></label>
+        </div>
+        <label>송금처 메모 <span class="sub">(선택)</span><input name="dutchMemo" maxlength="40" placeholder="예: 카카오페이 / 토스로 보내주세요"></label>
+        <p class="dutch-result note">총 금액과 인원을 입력하면 10원 단위로 올려 1인당 금액을 계산해 드려요.</p>
+        ${actionBtn}
+      </div>`;
+    if (standalone) {
+      return `
+        <section class="card dutch-card">
+          <h2>🧾 더치페이 (엔빵) 계산기</h2>
+          <p class="sub">밥친구와 같이 먹고 바로 정산해 보세요. 위 학식 버튼을 눌러 금액을 더할 수도 있어요.</p>
+          ${body}
+        </section>`;
+    }
+    return `<details class="dutch"><summary>🧾 엔빵 계산기</summary>${body}</details>`;
+  }
+
+  function friendsExtras() {
+    const wd = WEEKDAY[new Date().getDay()];
+    const day = S.DAYS.includes(wd) ? wd : '월';
+    const renderDayMenu = (c, d) => {
+      if (c.split) {
+        const m = c.menu[d];
+        return `
+          <div class="menu-panel" data-menu-day="${d}" ${d === day ? '' : 'hidden'}>
+            <div class="menu-course">
+              <div class="course-head"><span class="course-badge a">A메뉴</span><strong>4,500원</strong></div>
+              <ul class="menu">${m.a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+            </div>
+            <div class="menu-course">
+              <div class="course-head"><span class="course-badge b">B메뉴</span><strong>6,500원</strong></div>
+              <ul class="menu">${m.b.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="menu-panel" data-menu-day="${d}" ${d === day ? '' : 'hidden'}>
+          <div class="course-head"><span class="course-badge">오늘의 식단</span><strong>${esc(c.price)}</strong></div>
+          <ul class="menu">${c.menu[d].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        </div>`;
+    };
+    const cards = CAFETERIAS.map(
+      (c) => `
+        <article class="card cafeteria">
+          <h3>🏫 ${esc(c.name)}</h3>
+          <p class="sub">${esc(c.hours)}</p>
+          <div class="day-tabs" role="tablist">${S.DAYS.map(
+            (d) => `<button type="button" role="tab" class="day-tab ${d === day ? 'active' : ''}" data-action="menu-day" data-day="${d}" aria-selected="${d === day}">${d}</button>`
+          ).join('')}</div>
+          ${S.DAYS.map((d) => renderDayMenu(c, d)).join('')}
+        </article>`
+    ).join('');
+    return `
+      <section class="friends-food">
+        <div class="section-head">
+          <h2>🍱 오늘의 학식 메뉴 <span class="sub">${day}요일 기준 · 예시 식단</span></h2>
+          <p class="sub">학생복지관(A 4,500원 / B 6,500원) · 기숙사 · 창의보육원 메뉴를 요일별로 골라 보세요.</p>
+        </div>
+        <div class="grid cafeteria-grid">${cards}</div>
+      </section>
+      ${dutchPayCard({ people: 2, standalone: true })}`;
+  }
+
   // ---------- 선배 / 밥친구 목록 ----------
   function viewList(mode = 'seniors') {
     const isFriends = mode === 'friends';
@@ -127,7 +271,7 @@
     const me = S.currentUser();
     const heroTitle = isFriends ? '동기·후배와 편하게 밥 한 끼!' : '선배, 밥 한 끼 해요!';
     const heroDesc = isFriends
-      ? '내 학번 기준 동기나 후배 밥친구를 찾아 부담 없이 같이 밥을 먹어 보세요.'
+      ? '내 학번 기준 동기·후배 밥친구를 찾고, 오늘의 학식 메뉴와 더치페이 계산기까지 한 번에 써 보세요.'
       : '전공, 진로, 학교생활이 궁금하다면 부담 없이 선배에게 밥약을 신청해 보세요.';
     return `
       <section class="hero">
@@ -140,7 +284,7 @@
           <span class="food f1">🍜</span><span class="food f2">🍙</span><span class="food f3">🥟</span>
         </div>
       </section>
-      ${eventBanner()}
+      ${isFriends ? friendsExtras() : eventBanner()}
       <section class="filters" aria-label="검색 필터">
         <input type="search" id="f-q" placeholder="이름, 학과, 소개로 검색" value="${esc(filters.q)}" aria-label="검색어">
         <select id="f-dept" aria-label="학과">${opt('', '전체 학과', filters.dept)}${depts.map((d) => opt(d, d, filters.dept)).join('')}</select>
@@ -499,6 +643,7 @@
         </div>
         <div class="messages" id="messages">${bubbles}</div>
         ${composer}
+        ${dutchPayCard({ people: 2, chatId: S.canChat(r) ? id : '' })}
         <p class="note">연락처는 밥약이 수락되면 공개돼요. 그 전에는 여기서 편하게 이야기하세요.</p>
       </section>`;
   }
@@ -658,6 +803,11 @@
   });
 
   document.addEventListener('input', (e) => {
+    const dutchBox = e.target.closest('.dutch-body');
+    if (dutchBox) {
+      updateDutch(dutchBox);
+      return;
+    }
     const map = { 'f-q': 'q', 'f-dept': 'dept', 'f-day': 'day', 'f-slot': 'slot' };
     if (map[e.target.id]) {
       filters[map[e.target.id]] = e.target.value;
@@ -669,6 +819,51 @@
     const el = e.target.closest('[data-action]');
     if (!el) return;
     const { action, id, next } = el.dataset;
+    if (action === 'menu-day') {
+      const card = el.closest('.cafeteria');
+      card.querySelectorAll('.day-tab').forEach((t) => {
+        t.classList.toggle('active', t === el);
+        t.setAttribute('aria-selected', t === el);
+      });
+      card.querySelectorAll('.menu-panel').forEach((p) => (p.hidden = p.dataset.menuDay !== el.dataset.day));
+      return;
+    }
+    if (action === 'dutch-add') {
+      const box = el.closest('.dutch-body');
+      const totalInput = box.querySelector('[name=dutchTotal]');
+      totalInput.value = (Number(totalInput.value) || 0) + Number(el.dataset.amount || 0);
+      updateDutch(box);
+      return;
+    }
+    if (action === 'dutch-clear') {
+      const box = el.closest('.dutch-body');
+      box.querySelector('[name=dutchTotal]').value = '';
+      box.querySelector('[name=dutchPeople]').value = 2;
+      box.querySelector('[name=dutchMemo]').value = '';
+      updateDutch(box);
+      return;
+    }
+    if (action === 'copy-dutch') {
+      const box = el.closest('.dutch-body');
+      const { total, people, memo } = readDutch(box);
+      const text = dutchText(total, people, memo);
+      if (!text) return toast('총 금액과 2명 이상 인원을 입력해 주세요.');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('엔빵 결과를 복사했어요!')).catch(() => toast(text));
+      } else {
+        toast(text);
+      }
+      return;
+    }
+    if (action === 'send-dutch') {
+      const box = el.closest('.dutch-body');
+      const { total, people, memo } = readDutch(box);
+      const text = dutchText(total, people, memo);
+      if (!text) return toast('총 금액과 2명 이상 인원을 입력해 주세요.');
+      const err = S.sendMessage(box.dataset.chat, text);
+      toast(err || '엔빵 결과를 대화방에 보냈어요.');
+      return route();
+    }
     let err = null;
     switch (action) {
       case 'logout':
