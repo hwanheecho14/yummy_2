@@ -72,7 +72,7 @@
 
   function toast(msg) {
     const el = document.getElementById('toast');
-    el.textContent = msg;
+    el.textContent = window.I18n ? window.I18n.text(msg) : msg;
     el.classList.add('show');
     clearTimeout(toast.t);
     toast.t = setTimeout(() => el.classList.remove('show'), 2400);
@@ -178,7 +178,8 @@
   }
   function updateDutch(box) {
     const { total, people, memo } = readDutch(box);
-    box.querySelector('.dutch-result').textContent = dutchText(total, people, memo) || '총 금액과 2명 이상 인원을 입력해 주세요.';
+    const out = dutchText(total, people, memo) || '총 금액과 2명 이상 인원을 입력해 주세요.';
+    box.querySelector('.dutch-result').textContent = window.I18n ? window.I18n.text(out) : out;
   }
 
   function dutchPayCard({ people = 2, chatId = '', standalone = false }) {
@@ -319,6 +320,7 @@
     const roleLabel = isFriends ? '밥친구' : '선배';
     if (!list.length) {
       box.innerHTML = `<p class="empty">조건에 맞는 ${roleLabel}가 없어요. 필터를 바꿔 보세요.</p>`;
+      if (window.I18n) window.I18n.apply(box);
       return;
     }
     const relBadge = (user) => {
@@ -349,6 +351,7 @@
       box.innerHTML =
         `<p class="note login-hint">${isFriends ? '로그인하면 내 학번 기준 동기·후배 밥친구를 먼저 모아서 보여드려요.' : '로그인하면 우리 학과·단과대 선배를 먼저 모아서 보여드려요.'}</p>` +
         section(`🍚 전체 ${roleLabel}`, '', list, '', '');
+      if (window.I18n) window.I18n.apply(box);
       return;
     }
     const myCollege = S.collegeOf(me.dept);
@@ -362,6 +365,7 @@
       section(`🍽️ 우리 학과 ${roleLabel} · ${me.dept}`, sameDeptDesc, sameDept, '같은 학과', 'featured') +
       section(`🥢 같은 단과대 ${roleLabel} · ${myCollege}`, '', sameCollege, '같은 단과대', 'featured') +
       section(sameDept.length || sameCollege.length ? `🍚 다른 학과 ${roleLabel}` : `🍚 전체 ${roleLabel}`, '', others, '', '');
+    if (window.I18n) window.I18n.apply(box);
   }
 
   // ---------- 선배 상세 + 신청 ----------
@@ -770,9 +774,11 @@
     app.innerHTML = html;
     renderNav(active);
     renderResults();
+    if (window.I18n) window.I18n.apply();
     window.scrollTo(0, 0);
     scrollChatToBottom();
   }
+  window.rerenderApp = route;
 
   function scrollChatToBottom() {
     const box = document.getElementById('messages');
@@ -800,6 +806,7 @@
     day.innerHTML = dayOptions(requestForm.dates || [], month);
     day.disabled = !month;
     slot.disabled = !month;
+    if (window.I18n) window.I18n.apply(day);
   });
 
   document.addEventListener('input', (e) => {
