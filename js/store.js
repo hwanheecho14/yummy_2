@@ -1,4 +1,4 @@
-// 데이터 저장소: 모든 데이터는 브라우저 localStorage에 저장됩니다 (백엔드 없음).
+// 데이터 저장소: 백엔드 없이 브라우저 메모리에서만 동작합니다 (새로고침 시 초기 상태로 복구).
 (function () {
   const KEY = 'bapyak-db-v8';
   const DB_VERSION = 8;
@@ -82,7 +82,7 @@
       id, username, name, dept, year, contact, pwHash: null, createdAt: now,
     });
     const users = [
-      user('u_s1', 'demo_senior', '김민준', '지능형시스템공학과', '20', '카카오톡 오픈채팅 "민준 선배와 밥약"'),
+      user('u_s1', 'demo_senior', '이효민', '지능형시스템공학과', '20', '카카오톡 오픈채팅 "효민 선배와 밥약"'),
       user('u_s2', 'seoyeon', '이서연', '경영학부', '21', '인스타그램 @seoyeon.demo'),
       user('u_s3', 'jiho', '박지호', '문화인류학과', '19', '카카오톡 오픈채팅 "지호 선배"'),
       user('u_s4', 'yujin', '최유진', '기계공학과', '21', '카카오톡 ID yujin_demo'),
@@ -108,7 +108,10 @@
       user('u_s24', 'seoyoung', '박서영', '지능형시스템공학과', '22', '인스타그램 @seoyoung.ise'),
       user('u_s25', 'jihoon', '최지훈', '지능형시스템공학과', '20', '카카오톡 오픈채팅 "지훈 선배 밥약"'),
       user('u_s26', 'yebin', '정예빈', '지능형시스템공학과', '23', '인스타그램 @yebin.ise'),
-      user('u_j1', 'demo_junior', '조새내', '지능형시스템공학과', '25', '카카오톡 ID saenae_25'),
+      user('u_s27', 'hyunsung', '김현성', '지능형시스템공학과', '24', '인스타그램 @hyunsung.eats'),
+      user('u_s28', 'hwanhee', '조환희', '지능형시스템공학과', '26', '카카오톡 ID hwanhee_26'),
+      user('u_s29', 'junseo', '이준서', '지능형시스템공학과', '26', '인스타그램 @junseo_26'),
+      user('u_j1', 'demo_junior', '박정환', '지능형시스템공학과', '26', '카카오톡 ID jeonghwan_26'),
       user('u_j2', 'yerin', '한예린', '경영학부', '25', '인스타그램 @yerin.25'),
     ];
     const profile = (userId, bio, days, slots) => ({ userId, bio, days, slots: expandSlots(slots), isPublic: true });
@@ -139,6 +142,9 @@
       profile('u_s24', 'AI·제어 융합 연구실 학부연구생이에요. 실험실 생활이나 대학원 진학 이야기 나눠요!', ['화', '수', '금'], ['lunch', 'dinner']),
       profile('u_s25', '스마트팩토리 관련 산학협력 인턴 다녀왔어요. 취업 준비, 학점 관리 꿀팁 공유해 드릴게요.', ['월', '목'], ['dinner']),
       profile('u_s26', '지능형시스템공학과 학생회 출신이에요! 수강신청, 팀플, 학교생활 꿀팁 다 알려드릴게요.', ['화', '수', '목'], ['breakfast', 'lunch']),
+      profile('u_s27', '마라탕이랑 떡볶이 진짜 좋아하는 지능형시스템공학과 24학번 선배예요! 학교 앞 마라탕·떡볶이 맛집 같이 가면서 전공·학교생활 편하게 얘기해요.', ['화', '수', '목'], ['lunch', 'dinner']),
+      profile('u_s28', '지능형시스템공학과 26학번 조환희입니다! 공강 시간에 같이 학식이나 학교 앞 맛집 갈 밥친구·선배님 언제든 환영해요.', ['월', '수', '금'], ['lunch', 'dinner']),
+      profile('u_s29', '지능형시스템공학과 26학번 이준서예요! 수업 끝나고 편하게 밥 같이 먹을 동기나 선배님 찾고 있어요.', ['화', '수', '목'], ['lunch']),
     ];
     const requests = [
       {
@@ -162,19 +168,19 @@
       {
         id: 'r_seed4', fromId: 'u_j1', toId: 'u_s1',
         options: [{ date: plusDays(2), slot: 'h13' }, { date: plusDays(4), slot: 'h12' }],
-        message: '선배님 안녕하세요! 같은 지능형시스템공학과 25학번 새내기입니다. 전공 공부랑 동아리 이야기 듣고 싶어요!',
+        message: '선배님 안녕하세요! 같은 지능형시스템공학과 26학번 새내기입니다. 전공 공부랑 동아리 이야기 듣고 싶어요!',
         status: 'pending', chosen: null, createdAt: now - 6 * 36e5, respondedAt: null,
       },
       {
         id: 'r_seed5', fromId: 'u_s26', toId: 'u_s1',
         options: [{ date: plusDays(3), slot: 'h12' }, { date: plusDays(5), slot: 'h17' }],
-        message: '민준 선배님 안녕하세요! 23학번 정예빈입니다. 진로랑 인턴 준비 관련해서 밥 한 끼 하면서 여쭤보고 싶어요 :)',
+        message: '효민 선배님 안녕하세요! 23학번 정예빈입니다. 진로랑 인턴 준비 관련해서 밥 한 끼 하면서 여쭤보고 싶어요 :)',
         status: 'pending', chosen: null, createdAt: now - 2 * 36e5, respondedAt: null,
       },
     ];
     const notifications = [
       { id: 'n_seed1', userId: 'u_s1', text: '한예린님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - DAY_MS },
-      { id: 'n_seed3', userId: 'u_s1', text: '조새내님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - 6 * 36e5 },
+      { id: 'n_seed3', userId: 'u_s1', text: '박정환님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - 6 * 36e5 },
       { id: 'n_seed4', userId: 'u_s1', text: '정예빈님이 밥약을 신청했어요.', link: '#/my?tab=received', read: false, createdAt: now - 2 * 36e5 },
       { id: 'n_seed2', userId: 'u_j1', text: '이서연님이 밥약을 수락했어요. 연락처를 확인해 보세요.', link: '#/my?tab=sent', read: false, createdAt: now - DAY_MS },
     ];
